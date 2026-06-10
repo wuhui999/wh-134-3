@@ -11,7 +11,7 @@ export default function MapPage() {
   const navigate = useNavigate();
 
   const placedCount = observationPoints.filter(p => p.placed).length;
-  const canNextRound = placedCount > 0;
+  const canNextRound = placedCount > 0 && round <= maxRounds;
 
   const handlePlace = (id: string) => {
     placeObservationPoint(id);
@@ -22,8 +22,17 @@ export default function MapPage() {
   };
 
   const handleNextRound = () => {
+    if (round > maxRounds) {
+      navigate('/result');
+      return;
+    }
     nextRound();
-    navigate('/event');
+    const phase = useGameStore.getState().phase;
+    if (phase === 'result') {
+      navigate('/result');
+    } else {
+      navigate('/event');
+    }
   };
 
   return (

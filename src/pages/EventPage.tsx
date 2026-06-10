@@ -10,8 +10,8 @@ type EventStep = 'observe' | 'identify' | 'migrate' | 'result';
 
 export default function EventPage() {
   const {
-    currentEvents, currentEventIndex, budget, round, score,
-    sendObserver, answerBird, guessMigration, nextEvent,
+    currentEvents, currentEventIndex, budget, round, score, maxRounds,
+    sendObserver, answerBird, guessMigration, skipMigration, nextEvent,
   } = useGameStore();
   const navigate = useNavigate();
 
@@ -60,14 +60,20 @@ export default function EventPage() {
   };
 
   const handleSkipMigration = () => {
+    skipMigration();
     setMigrationResult({ correct: false, scoreChange: 0 });
     setStep('migrate');
   };
 
   const handleNext = () => {
     const hasMore = nextEvent();
+    const phase = useGameStore.getState().phase;
     if (!hasMore) {
-      navigate('/map');
+      if (phase === 'result') {
+        navigate('/result');
+      } else {
+        navigate('/map');
+      }
     } else {
       setStep('observe');
       setSelectedAnswer(null);
@@ -83,7 +89,12 @@ export default function EventPage() {
       <div className="sticky top-0 z-20 bg-wetland-deep/90 backdrop-blur-md border-b border-white/10 px-4 py-3">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <span className="text-white text-sm flex items-center gap-2">
-            🔭 第 {round} 回合观测
+            🔭 第 {round}/{maxRounds} 回合
+            {currentEvents.length > 1 && (
+              <span className="px-2 py-0.5 rounded-full bg-wetland-sky/20 text-wetland-sand font-bold text-xs">
+              事件 {currentEventIndex + 1}/{currentEvents.length}
+            </span>
+          )}
           </span>
           <span className="text-white/90 text-sm flex items-center gap-1 font-medium">
             💰 {budget} · ⭐ {score}

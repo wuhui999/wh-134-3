@@ -9,7 +9,7 @@ import {
   MAX_ROUNDS,
   INITIAL_BUDGET,
 } from '@/data/observation';
-import { GameEvent, generateEvent, checkAnswer, checkMigrationGuess } from '@/data/events';
+import { GameEvent, generateEvent, generateRoundEvents, checkAnswer, checkMigrationGuess } from '@/data/events';
 
 export interface EventRecord {
   eventId: string;
@@ -37,6 +37,7 @@ export interface GameState {
   currentEventIndex: number;
   migrationOptions: string[];
   usedBirdIds: string[];
+  currentIdentifyResult: { playerAnswer: string; correct: boolean; scoreChange: number } | null;
 
   newGame: () => void;
   continueGame: () => boolean;
@@ -46,6 +47,7 @@ export interface GameState {
   sendObserver: () => boolean;
   answerBird: (answer: string) => { correct: boolean; scoreChange: number; birdName: string };
   guessMigration: (guess: string) => { correct: boolean; scoreChange: number };
+  skipMigration: () => void;
   nextEvent: () => boolean;
   goToPhase: (phase: GameState['phase']) => void;
   saveGame: () => void;
@@ -85,6 +87,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   currentEventIndex: 0,
   migrationOptions: [],
   usedBirdIds: [],
+  currentIdentifyResult: null,
 
   newGame: () => {
     localStorage.removeItem(SAVE_KEY);
@@ -101,6 +104,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       currentEventIndex: 0,
       migrationOptions: [],
       usedBirdIds: [],
+      currentIdentifyResult: null,
     });
   },
 
@@ -120,6 +124,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       currentEventIndex: 0,
       migrationOptions: [],
       usedBirdIds: save.usedBirdIds ?? [],
+      currentIdentifyResult: null,
     });
     return true;
   },
@@ -159,21 +164,24 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     if (state.round > state.maxRounds) {
       set({ phase: 'result' });
+      get().clearSave();
       return;
     }
     const placedPoints = state.observationPoints.filter(p => p.placed);
     if (placedPoints.length === 0) return;
 
     const maxLevel = get().getMaxObservationLevel();
-    const event = generateEvent(state.round, maxLevel, false, state.usedBirdIds);
+    const roundEvents = generateRoundEvents(state.round, maxLevel, state.usedBirdIds);
+    const events = roundEvents.map(re => re.event);
+    const firstEvent = events[0];
     const routes = getMigrationOptions();
-    const bird = BIRDS.find(b => b.id === event.birdId);
-    if (bird && !routes.includes(bird.migrationRoute)) {
-      routes[0] = bird.migrationRoute;
+    const firstBird = BIRDS.find(b => b.id === firstEvent.birdId);
+    if (firstBird && !routes.includes(firstBird.migrationRoute)) {
+      routes[0] = firstBird.migrationRoute;
     }
 
     set({
-      currentEvents: [event],
+      currentEvents: events,
       currentEventIndex: 0,
       phase: 'event',
       migrationOptions: routes.sort(() => Math.random() - 0.5),
@@ -217,6 +225,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       score: state.score + result.scoreChange,
       unlockedBirds: newUnlocked,
       usedBirdIds: newUsed,
+      currentIdentifyResult: {
+        playerAnswer: answer,
+        correct: result.correct,
+        scoreChange: result.scoreChange,
+      },
     });
 
     return { correct: result.correct, scoreChange: result.scoreChange, birdName: bird.name };
@@ -226,6 +239,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     const event = state.currentEvents[state.currentEventIndex];
     if (!event) return { correct: false, scoreChange: 0 };
+    const identifyResult = state.currentIdentifyResult ?? { playerAnswer: '', correct: false, scoreChange: 0 };
 
     const correct = checkMigrationGuess(event.birdId, guess);
     const scoreChange = correct ? 15 : 0;
@@ -235,9 +249,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       eventId: event.id,
       birdId: event.birdId,
       birdName: bird.name,
-      playerAnswer: event.options.find(o => true) || '',
-      correct: true,
-      scoreChange: 0,
+      playerAnswer: identifyResult.playerAnswer,
+      correct: identifyResult.correct,
+      scoreChange: identifyResult.scoreChange,
       observerSent: event.observerSent,
       routeGuessed: true,
       routeCorrect: correct,
@@ -247,28 +261,64 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       score: state.score + scoreChange,
       eventHistory: [...state.eventHistory, record],
+      currentIdentifyResult: null,
     });
 
     return { correct, scoreChange };
+  },
+
+  skipMigration: () => {
+    const state = get();
+    const event = state.currentEvents[state.currentEventIndex];
+    if (!event) return;
+    const identifyResult = state.currentIdentifyResult ?? { playerAnswer: '', correct: false, scoreChange: 0 };
+    const bird = BIRDS.find(b => b.id === event.birdId)!;
+
+    const record: EventRecord = {
+      eventId: event.id,
+      birdId: event.birdId,
+      birdName: bird.name,
+      playerAnswer: identifyResult.playerAnswer,
+      correct: identifyResult.correct,
+      scoreChange: identifyResult.scoreChange,
+      observerSent: event.observerSent,
+      routeGuessed: false,
+      routeCorrect: false,
+      routeScoreChange: 0,
+    };
+
+    set({
+      eventHistory: [...state.eventHistory, record],
+      currentIdentifyResult: null,
+    });
   },
 
   nextEvent: () => {
     const state = get();
     const nextIdx = state.currentEventIndex + 1;
     if (nextIdx < state.currentEvents.length) {
-      set({ currentEventIndex: nextIdx });
+      const nextEvent = state.currentEvents[nextIdx];
+      const routes = getMigrationOptions();
+      const nextBird = BIRDS.find(b => b.id === nextEvent.birdId);
+      if (nextBird && !routes.includes(nextBird.migrationRoute)) {
+        routes[0] = nextBird.migrationRoute;
+      }
+      set({
+        currentEventIndex: nextIdx,
+        migrationOptions: routes.sort(() => Math.random() - 0.5),
+      });
       return true;
     }
 
-    const nextRound = state.round + 1;
-    if (nextRound > state.maxRounds || state.budget <= 0) {
+    const nextRoundNum = state.round + 1;
+    if (nextRoundNum > state.maxRounds || state.budget <= 0) {
       set({ phase: 'result' });
       get().clearSave();
       return false;
     }
 
     set({
-      round: nextRound,
+      round: nextRoundNum,
       phase: 'map',
       currentEvents: [],
       currentEventIndex: 0,
