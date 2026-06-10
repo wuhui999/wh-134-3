@@ -1,5 +1,5 @@
 import { Bird, BIRDS, BandColor, INTERFERENCE_CLUES } from '@/data/birds';
-import { getClueCompleteness } from '@/data/observation';
+import { getClueCompleteness, HABITAT_BONUS } from '@/data/observation';
 
 export interface GameEvent {
   id: string;
@@ -12,19 +12,29 @@ export interface GameEvent {
   correctAnswer: string;
   observerSent: boolean;
   maxObservationLevel: number;
+  habitatBonus: boolean;
+}
+
+function checkHabitatMatch(birdHabitat: string, placedHabitats: string[]): boolean {
+  return placedHabitats.some(h => birdHabitat.includes(h));
 }
 
 export function generateEvent(
   round: number,
   observationLevel: number,
   observerSent: boolean,
-  usedBirdIds: string[]
+  usedBirdIds: string[],
+  placedHabitats: string[] = []
 ): GameEvent {
   const availableBirds = BIRDS.filter(b => !usedBirdIds.includes(b.id));
   const birdPool = availableBirds.length > 0 ? availableBirds : BIRDS;
   const bird = birdPool[Math.floor(Math.random() * birdPool.length)];
 
-  const completeness = getClueCompleteness(observationLevel, observerSent);
+  const habitatMatch = checkHabitatMatch(bird.habitat, placedHabitats);
+  const baseCompleteness = getClueCompleteness(observationLevel, observerSent);
+  const completeness = habitatMatch
+    ? Math.min(1.0, baseCompleteness + HABITAT_BONUS)
+    : baseCompleteness;
 
   const realClues = [
     `体型：${bird.size}鸟类`,
@@ -56,7 +66,7 @@ export function generateEvent(
   options.splice(correctIdx, 0, bird.name);
 
   return {
-    id: `event_${round}_${Date.now()}`,
+    id: `event_${round}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     birdId: bird.id,
     clues,
     interferenceClues,
@@ -66,13 +76,15 @@ export function generateEvent(
     correctAnswer: bird.name,
     observerSent,
     maxObservationLevel: observationLevel,
+    habitatBonus: habitatMatch,
   };
 }
 
 export function generateRoundEvents(
   round: number,
   observationLevel: number,
-  usedBirdIds: string[]
+  usedBirdIds: string[],
+  placedHabitats: string[] = []
 ): { event: GameEvent; observerSent: boolean }[] {
   const eventCount = round <= 3 ? 1 : Math.random() < 0.4 ? 2 : 1;
   const events: { event: GameEvent; observerSent: boolean }[] = [];
@@ -80,7 +92,7 @@ export function generateRoundEvents(
 
   for (let i = 0; i < eventCount; i++) {
     const observerSent = Math.random() < 0.5;
-    const event = generateEvent(round, observationLevel, observerSent, currentUsed);
+    const event = generateEvent(round, observationLevel, observerSent, currentUsed, placedHabitats);
     currentUsed.push(event.birdId);
     events.push({ event, observerSent });
   }

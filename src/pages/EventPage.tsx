@@ -110,6 +110,14 @@ export default function EventPage() {
                 <Eye className="w-5 h-5 text-wetland-sky" />
                 <h3 className="font-display text-lg text-white font-bold">观测事件</h3>
               </div>
+              {event.habitatBonus && (
+                <div className="mb-3 px-3 py-2 rounded-lg bg-wetland-sand/15 border border-wetland-sand/30 flex items-center gap-2">
+                  <span className="text-sm">✨</span>
+                  <span className="text-wetland-sand text-xs font-semibold">
+                    栖息地匹配！线索完整度 +10%
+                  </span>
+                </div>
+              )}
               <p className="text-white text-sm mb-4">
                 发现一只未知鸟类！观察线索后选择是否派出观测员获取更完整信息。
               </p>

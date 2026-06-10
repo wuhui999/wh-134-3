@@ -170,8 +170,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const placedPoints = state.observationPoints.filter(p => p.placed);
     if (placedPoints.length === 0) return;
 
+    const placedHabitats = [...new Set(placedPoints.flatMap(p => p.habitats))];
     const maxLevel = get().getMaxObservationLevel();
-    const roundEvents = generateRoundEvents(state.round, maxLevel, state.usedBirdIds);
+    const roundEvents = generateRoundEvents(state.round, maxLevel, state.usedBirdIds, placedHabitats);
     const events = roundEvents.map(re => re.event);
     const firstEvent = events[0];
     const routes = getMigrationOptions();
@@ -196,8 +197,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     const event = state.currentEvents[state.currentEventIndex];
     if (!event) return false;
 
+    const placedPoints = state.observationPoints.filter(p => p.placed);
+    const placedHabitats = [...new Set(placedPoints.flatMap(p => p.habitats))];
     const maxLevel = get().getMaxObservationLevel();
-    const updatedEvent = generateEvent(state.round, maxLevel, true, state.usedBirdIds);
+    const updatedEvent = generateEvent(state.round, maxLevel, true, state.usedBirdIds, placedHabitats);
     updatedEvent.id = event.id;
 
     set({

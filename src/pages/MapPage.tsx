@@ -68,6 +68,9 @@ export default function MapPage() {
         <div className="mb-6">
           <h2 className="font-display text-2xl text-white font-bold mb-1">湿地观测站</h2>
           <p className="text-white text-sm font-medium">布置和升级观测点以获取更完整的鸟类线索</p>
+          <p className="text-wetland-sand text-xs mt-2 flex items-center gap-1">
+            💡 观测点栖息地与鸟类匹配时，线索完整度额外 +10%
+          </p>
         </div>
 
         <div className="relative card-game p-4 mb-6">
@@ -130,6 +133,13 @@ export default function MapPage() {
                     <p className="text-xs text-white/75">
                       {p.placed ? `等级 ${p.level} · 线索完整度 ${p.level === 1 ? '50%' : p.level === 2 ? '75%' : '100%'}` : '未布置'}
                     </p>
+                    <div className="flex items-center gap-1 mt-1 flex-wrap">
+                      {slot.habitats.map((h, i) => (
+                        <span key={i} className="text-[10px] px-1.5 py-0.5 rounded bg-wetland-dark/70 text-wetland-sand/90 font-medium">
+                          {h}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
                 <div>
