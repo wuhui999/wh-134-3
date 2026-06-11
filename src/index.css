@@ -131,3 +131,31 @@ body {
   transform: scale(1.15);
   filter: brightness(1.2);
 }
+
+.migration-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+
+.migration-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 2px;
+}
+
+.migration-scroll::-webkit-scrollbar-thumb {
+  background: rgba(107, 181, 201, 0.3);
+  border-radius: 2px;
+}
+
+.migration-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 181, 201, 0.5);
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+.migration-path-animated {
+  animation: dashFlow 1.5s linear infinite;
+}

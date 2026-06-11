@@ -2,6 +2,7 @@ import { useGameStore } from '@/store/gameStore';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Lock, BookOpen } from 'lucide-react';
 import { BIRDS, BAND_COLOR_HEX, BAND_COLOR_MEANING, BandColor } from '@/data/birds';
+import MigrationRouteMap from '@/components/MigrationRouteMap';
 
 export default function CodexPage() {
   const { unlockedBirds } = useGameStore();
@@ -65,15 +66,16 @@ export default function CodexPage() {
                             </div>
                           ))}
                         </div>
-                        <div className="mt-2 text-xs text-wetland-sky">
-                          🗺️ {bird.migrationRoute}（{bird.migrationStart} → {bird.migrationEnd}）
-                        </div>
+                        <MigrationRouteMap bird={bird} isUnlocked={isUnlocked} />
                       </>
                     ) : (
-                      <div className="flex items-center gap-2 mt-2">
-                        <Lock className="w-4 h-4 text-white/65" />
-                        <p className="text-white/65 text-sm">识别此鸟种后解锁</p>
-                      </div>
+                      <>
+                        <div className="flex items-center gap-2 mt-2">
+                          <Lock className="w-4 h-4 text-white/65" />
+                          <p className="text-white/65 text-sm">识别此鸟种后解锁</p>
+                        </div>
+                        <MigrationRouteMap bird={bird} isUnlocked={false} />
+                      </>
                     )}
                   </div>
                 </div>
